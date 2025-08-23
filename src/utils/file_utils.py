@@ -41,7 +41,7 @@ def get_coords_cities(data):
     coords_cities = np.empty(shape=(len(data), 2), dtype=np.int32)
     for i in range(len(data)):
         d = data[i]
-        d = d.removesuffix("\n").split(" ")[1 : 3]
+        d = d.removesuffix("\n").split()[1 : 3]
         d = np.asarray(d, dtype=np.int32)
         coords_cities[i] = d
 
