@@ -1,27 +1,29 @@
-def nearest_neighbor(cities, dist_fn, starting_city):
+def nearest_neighbor(coords_cities, starting_city, dist_fn):
     visited       = set()
     current_city  = starting_city
-    total_dist    = 0
+    route         = [starting_city]
+    n_cities      = len(coords_cities)
 
     visited.add(starting_city)
-    while len(visited) != len(cities):
+    while len(visited) != n_cities:
         best_dist     = float('inf')
-        best_dist_idx = None
-        for candidate_idx in range(len(cities)):
+        idx_best_city = None
+
+        for candidate_idx in range(n_cities):
             if candidate_idx == current_city \
             or candidate_idx in visited:
                 continue
 
-            dist = dist_fn(cities[current_city], cities[candidate_idx])
+            dist = dist_fn(coords_cities[current_city], coords_cities[candidate_idx])
             if dist < best_dist:
                 best_dist     = dist
-                best_dist_idx = candidate_idx
+                idx_best_city = candidate_idx
 
-        total_dist += best_dist
-        current_city = best_dist_idx
+        route.append(idx_best_city)
+
+        current_city = idx_best_city
         visited.add(current_city)
 
+    route.append(starting_city)
 
-    total_dist += dist_fn(cities[starting_city], cities[current_city])
-
-    return total_dist
+    return route

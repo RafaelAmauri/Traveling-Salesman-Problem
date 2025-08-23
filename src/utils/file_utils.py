@@ -13,7 +13,7 @@ def get_dist_fn(data):
     """
         Reads the data from the header to find which distance function to use and returns a pointer to said function.
     """
-
+    
     dist_fn = data[4].removesuffix("\n").split(": ")[-1]
     if dist_fn == "EUC_2D":
         return dist_functions.euc2d
@@ -31,18 +31,18 @@ def remove_header(data):
     return data[6 : -1]
 
 
-def get_cities(data):
+def get_coords_cities(data):
     """
-        Gets the data, formats it and returns an array filled with the cities' coordinates.
+        Reads the data, formats it and returns an array filled with the coordinates for each
+        city, in the order they appear in the data.
     """
-    
-    data = remove_header(data)
 
-    cities = np.empty(shape=(len(data), 2), dtype=np.int32)
+    data = remove_header(data)
+    coords_cities = np.empty(shape=(len(data), 2), dtype=np.int32)
     for i in range(len(data)):
         d = data[i]
         d = d.removesuffix("\n").split(" ")[1 : 3]
         d = np.asarray(d, dtype=np.int32)
-        cities[i] = d
+        coords_cities[i] = d
 
-    return cities
+    return coords_cities

@@ -4,7 +4,7 @@ def euc2d(coord1, coord2):
     """
         Função euclidiana descrita no pdf, seção 2.1
     """
-    
+
     return round(np.hypot(*(coord1 - coord2)))
 
 
