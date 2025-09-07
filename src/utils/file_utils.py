@@ -38,11 +38,14 @@ def get_coords_cities(data):
     """
 
     data = remove_header(data)
-    coords_cities = np.empty(shape=(len(data), 2), dtype=np.int32)
-    for i in range(len(data)):
+    n_cities = len(data)-1 # -1 because of EOF line
+    coords_cities = np.empty(shape=(n_cities, 2), dtype=np.int32)
+    for i in range(n_cities):
         d = data[i]
         d = d.removesuffix("\n").split()[1 : 3]
-        d = np.asarray(d, dtype=np.int32)
-        coords_cities[i] = d
+        d = [float(x) for x in d]
+
+        coords_cities[i] = np.asarray(d, dtype=np.int32)
+
 
     return coords_cities
