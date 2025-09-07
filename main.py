@@ -11,19 +11,41 @@ if heuristic <= 0  or heuristic >= 3:
 
 for fileName in sorted(os.listdir("./data")):
     dataPath = os.path.join("./data", fileName)
-    print(f"Result for file {dataPath}:")
     data          = file_utils.read_file(dataPath)
     dist_fn       = file_utils.get_dist_fn(data)
     coords_cities = file_utils.get_coords_cities(data)
 
     if heuristic == 1:
-        route = nearest_neighbor.nearest_neighbor(coords_cities, 0, dist_fn)
-        print(route_utils.calculate_route_cost(coords_cities, route, dist_fn))
-        #route_utils.show_route(coords_cities, route, "Route: Nearest Neighbor")
+        # Finds the best starting city
+        best_route = None
+        best_route_cost = float('inf')
+        for starting_city in range(len(coords_cities)):
+            route = nearest_neighbor.nearest_neighbor(coords_cities, starting_city, dist_fn)
+            cost  = route_utils.calculate_route_cost(coords_cities, route, dist_fn)
+
+            if cost < best_route_cost:
+                best_route = route
+                best_route_cost = cost
+        
+        print(f"Total distance for file {dataPath}: {best_route_cost}")
+        route_utils.show_route(coords_cities, best_route, f"Nearest Neighbor: {dataPath}")
 
 
     elif heuristic == 2:
-        route = nearest_neighbor.nearest_neighbor(coords_cities, 0, dist_fn)
-        route = two_opt.two_opt(coords_cities, route, dist_fn)
-        print(route_utils.calculate_route_cost(coords_cities, route, dist_fn))
-        #route_utils.show_route(coords_cities, route, "Route: Two-Opt")
+        # Finds the best starting city
+        best_route = None
+        best_route_cost = float('inf')
+        for starting_city in range(len(coords_cities)):
+            route = nearest_neighbor.nearest_neighbor(coords_cities, starting_city, dist_fn)
+            cost  = route_utils.calculate_route_cost(coords_cities, route, dist_fn)
+
+            if cost < best_route_cost:
+                best_route = route
+                best_route_cost = cost
+        
+
+        two_opt_route = two_opt.two_opt(coords_cities, best_route, dist_fn)
+        two_opt_route_cost = route_utils.calculate_route_cost(coords_cities, two_opt_route, dist_fn)
+        
+        print(f"Total distance for file {dataPath}: {two_opt_route_cost}")
+        route_utils.show_route(coords_cities, best_route, f"Two-Opt: {dataPath}")
