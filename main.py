@@ -4,7 +4,10 @@ from src.utils import file_utils, route_utils
 from src.search_strategies import nearest_neighbor, two_opt
 
 
-heuristic = int(input("#####\n#  Bem-Vindo!!\n#####\n\nSelecione a heurística que deseja usar:\n1 - Nearest Neighbor\n2 - Two-Opt\n\n"))
+print("┍━━━━━━━━━━━━━━━┑\n│               │\n│  Bem-Vindo!!  │\n│               │\n┕━━━━━━━━━━━━━━━┙\n")
+
+
+heuristic = int(input("Selecione a heurística que deseja usar:\n1 - Nearest Neighbor\n2 - Two-Opt\n\n"))
 if heuristic <= 0  or heuristic >= 3:
     raise Exception(f"{heuristic} não é uma opção válida! Saindo do programa...\n")
 
@@ -27,7 +30,7 @@ for fileName in sorted(os.listdir("./data")):
                 best_route = route
                 best_route_cost = cost
         
-        print(f"Total distance for file {dataPath}: {best_route_cost}")
+        print(f"Distância total para o arquivo {dataPath}: {best_route_cost}")
         route_utils.show_route(coords_cities, best_route, f"Nearest Neighbor: {dataPath}")
 
 
@@ -47,5 +50,5 @@ for fileName in sorted(os.listdir("./data")):
         two_opt_route = two_opt.two_opt(coords_cities, best_route, dist_fn)
         two_opt_route_cost = route_utils.calculate_route_cost(coords_cities, two_opt_route, dist_fn)
         
-        print(f"Total distance for file {dataPath}: {two_opt_route_cost}")
+        print(f"Distância total para o arquivo {dataPath}: {two_opt_route_cost}")
         route_utils.show_route(coords_cities, best_route, f"Two-Opt: {dataPath}")
