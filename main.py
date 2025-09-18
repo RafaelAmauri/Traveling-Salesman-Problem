@@ -56,13 +56,13 @@ for fileName in sorted(os.listdir("./data")):
 
     elif heuristic == 3:
         population_size = 300
-        generations     = 500
+        tolerance       = 50
         n_best          = 150
         tourney_size    = 10
         mutation_chance = 0.05
 
         tsp_environment = genetic_algorithm.Environment(population_size, 
-                                                        generations,
+                                                        tolerance,
                                                         n_best,
                                                         mutation_chance,
                                                         tourney_size,

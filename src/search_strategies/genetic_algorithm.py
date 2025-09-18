@@ -3,11 +3,38 @@ from src.utils import route_utils
 
 # Class implementation to save a bunch of useful parameters as attributes and allow things to be more organized
 class Environment():
-    def __init__(self, population_size, generations, n_best, mutation_chance, tourney_size, coords_cities, dist_fn):
+    """
+    Creates the environment that GA will run on.
+
+    * population size: How many routes will be evaluated at any given time.
+    
+    * tolerance: Stops the evolution if the route hasn't improved after 'tolerance' generations.
+    
+    * elite_size: How many routes will be saved and passed over to the next generation \
+        without modifying.
+    
+    * mutation_rate: The chance of two positions in a route swapping places after the \
+        crossover. Only applies to the individuals outside the elite.
+
+    * tourney_size: When deciding the two parents for the crossover operation, the \
+        tourney size defines how many routes will "fight" to become a parent. The two
+        routess with the lowest costs from a randomly sampled distribution with 'tourney_size'
+        elements are selected.
+    """
+    def __init__(self, 
+                 population_size, 
+                 tolerance, 
+                 elite_size, 
+                 mutation_rate, 
+                 tourney_size, 
+                 coords_cities, 
+                 dist_fn
+                 ):
+        
         self.population_size = population_size
-        self.generations     = generations
-        self.n_best          = n_best
-        self.mutation_chance = mutation_chance
+        self.tolerance       = tolerance
+        self.elite_size      = elite_size
+        self.mutation_rate   = mutation_rate
         self.tourney_size    = tourney_size
         self.n_cities        = len(coords_cities)
 
@@ -28,7 +55,7 @@ class Environment():
 
 
     def mutation(self, route):
-        """With chance self.mutation_chance, swaps the position of a gene
+        """With chance self.mutation_rate, swaps the position of a gene
         with a random one.
 
         Args:
@@ -39,13 +66,13 @@ class Environment():
         """
         for i in range(1, self.n_cities - 1):
             # Chance of changing in route
-            if np.random.rand() <= self.mutation_chance:
+            if np.random.rand() <= self.mutation_rate:
                 swap_idx = np.random.randint(1, self.n_cities - 1)
                 
                 route[i], route[swap_idx] = route[swap_idx], route[i]
     
             # Chance of changing initial city
-            if np.random.rand() <= self.mutation_chance:
+            if np.random.rand() <= self.mutation_rate:
                 swap_idx = np.random.randint(1, self.n_cities - 2)
 
                 route[0], route[-1], route[swap_idx] = route[swap_idx], route[swap_idx], route[-1]                
@@ -57,8 +84,11 @@ class Environment():
     def solve(self):
         routes = self.create_initial_population()
 
-        # For each generation
-        for gen in range(self.generations):
+        current_generation = 0
+        previous_best_cost = float('inf')
+        generations_since_improvement = 0
+
+        while generations_since_improvement <= self.tolerance:
             costs  = np.asarray([ route_utils.calculate_route_cost(self.coords_cities, r, self.dist_fn)
                     for r in routes ])
             
@@ -66,8 +96,8 @@ class Environment():
             sorted_indices = np.argsort(costs)
             sorted_routes  = routes[sorted_indices]
             
-            routes = list(sorted_routes[ : self.n_best])
-            for i in range(self.population_size - self.n_best):
+            routes = list(sorted_routes[ : self.elite_size])
+            for i in range(self.population_size - self.elite_size):
                 # Randomly generate positions and get the two lowest. Since sorted_routes is sorted by lowest cost,
                 # we use the two lowest positions as the positions of the fathers.
                 competitors_idx          = np.random.randint(low=0, high=self.population_size, size=self.tourney_size)
@@ -81,19 +111,28 @@ class Environment():
                 routes.append(child)
 
 
-            for i in range(self.n_best, self.population_size):
+            for i in range(self.elite_size, self.population_size):
                 routes[i] = self.mutation(routes[i])
 
             routes = np.asarray(routes)
 
-            if gen % 50 == 0:
+            if current_generation % 50 == 0:
                 costs  = np.asarray([ route_utils.calculate_route_cost(self.coords_cities, r, self.dist_fn)
                     for r in routes ])
     
                 sorted_indices = np.argsort(costs)
                 sorted_routes  = routes[sorted_indices]
 
-                print(f"Gen[{gen}] = {route_utils.calculate_route_cost(self.coords_cities, sorted_routes[0], self.dist_fn)}")
+                print(f"Gen[{current_generation}] = {route_utils.calculate_route_cost(self.coords_cities, sorted_routes[0], self.dist_fn)}")
+
+            current_generation += 1
+
+            if min(costs) < previous_best_cost:
+                generations_since_improvement = 0
+                previous_best_cost            = min(costs)
+            else:
+                generations_since_improvement += 1
+
 
         return routes[0]
 
