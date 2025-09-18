@@ -1,13 +1,15 @@
+import numpy as np
 import matplotlib.pyplot as plt
 
 def calculate_route_cost(coords_cities, route, dist_fn):
-    total_cost = 0
-    for i in range(1, len(route)):
-        src  = coords_cities[route[i-1]]
-        dest = coords_cities[route[i]]
-        total_cost += dist_fn(src, dest)
+    route = np.asarray(route)
 
-    return total_cost
+    origins      = coords_cities[route[np.arange(0, len(route)-1)]]
+    destinations = coords_cities[route[np.arange(1, len(route))]]
+    
+    costs = dist_fn(origins, destinations)
+
+    return np.sum(costs, dtype=np.int64)
 
 
 

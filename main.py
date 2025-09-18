@@ -31,7 +31,7 @@ for fileName in sorted(os.listdir("./data")):
                 best_route_cost = cost
         
         print(f"Distância total para o arquivo {dataPath}: {best_route_cost}")
-        route_utils.show_route(coords_cities, best_route, f"Nearest Neighbor: {dataPath}")
+        #route_utils.show_route(coords_cities, best_route, f"Nearest Neighbor: {dataPath}")
 
 
     elif heuristic == 2:
@@ -56,7 +56,7 @@ for fileName in sorted(os.listdir("./data")):
 
     elif heuristic == 3:
         population_size = 300
-        generations     = 2000
+        generations     = 500
         n_best          = 150
         tourney_size    = 10
         mutation_chance = 0.05

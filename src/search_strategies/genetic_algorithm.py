@@ -65,8 +65,8 @@ class Environment():
 
             sorted_indices = np.argsort(costs)
             sorted_routes  = routes[sorted_indices]
-
-            next_gen = list(sorted_routes[ : self.n_best])
+            
+            routes = list(sorted_routes[ : self.n_best])
             for i in range(self.population_size - self.n_best):
                 # Randomly generate positions and get the two lowest. Since sorted_routes is sorted by lowest cost,
                 # we use the two lowest positions as the positions of the fathers.
@@ -76,14 +76,11 @@ class Environment():
                 parent1 = sorted_routes[parent1_idx]
                 parent2 = sorted_routes[parent2_idx]
 
-                child = self.crossover(parent1,
-                                       parent2
-                                       )
+                child = self.crossover(parent1, parent2)
                 
-                next_gen.append(child)
+                routes.append(child)
 
 
-            routes = np.asarray(next_gen)
             for i in range(self.n_best, self.population_size):
                 routes[i] = self.mutation(routes[i])
 
@@ -92,6 +89,7 @@ class Environment():
             if gen % 50 == 0:
                 costs  = np.asarray([ route_utils.calculate_route_cost(self.coords_cities, r, self.dist_fn)
                     for r in routes ])
+    
                 sorted_indices = np.argsort(costs)
                 sorted_routes  = routes[sorted_indices]
 
@@ -100,6 +98,7 @@ class Environment():
         return routes[0]
 
 
+    # TODO maybe find a way to speed this up.
     def crossover(self, parent1, parent2):
         """Mixes in the genetics of the two parents
         to create a new route that has elements of both parents
