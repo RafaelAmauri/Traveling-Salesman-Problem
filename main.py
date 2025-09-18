@@ -58,15 +58,17 @@ for fileName in sorted(os.listdir("./data")):
         population_size = 300
         generations     = 2000
         n_best          = 150
+        tourney_size    = 10
         mutation_chance = 0.05
 
-        tsp_environment = genetic_algorithm.GeneticAlgorithm(population_size, 
-                                                             generations,
-                                                             n_best,
-                                                             mutation_chance,
-                                                             coords_cities,
-                                                             dist_fn
-                                                             )
+        tsp_environment = genetic_algorithm.Environment(population_size, 
+                                                        generations,
+                                                        n_best,
+                                                        mutation_chance,
+                                                        tourney_size,
+                                                        coords_cities,
+                                                        dist_fn
+                                                        )
         
         best_route = tsp_environment.solve()
         print(route_utils.calculate_route_cost(coords_cities, best_route, dist_fn))

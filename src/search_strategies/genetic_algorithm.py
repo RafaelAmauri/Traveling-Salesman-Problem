@@ -1,16 +1,14 @@
 import numpy as np
 from src.utils import route_utils
 
-TOURNEYSIZE = 10
-
-# Decidi criar uma classe para facilitar minha vida. São muitas variáveis, e é bom deixar
-# mais organizado em uma classe ao invés de ser só uma função
-class GeneticAlgorithm():
-    def __init__(self, population_size, generations, n_best, mutation_chance, coords_cities, dist_fn):
+# Class implementation to save a bunch of useful parameters as attributes and allow things to be more organized
+class Environment():
+    def __init__(self, population_size, generations, n_best, mutation_chance, tourney_size, coords_cities, dist_fn):
         self.population_size = population_size
         self.generations     = generations
         self.n_best          = n_best
         self.mutation_chance = mutation_chance
+        self.tourney_size    = tourney_size
         self.n_cities        = len(coords_cities)
 
         self.coords_cities   = coords_cities
@@ -30,36 +28,36 @@ class GeneticAlgorithm():
 
 
     def mutation(self, route):
-        for gene_idx in range(1, self.n_cities - 1):
+        """With chance self.mutation_chance, swaps the position of a gene
+        with a random one.
+
+        Args:
+            route (ArrayLike): The route to be changed
+
+        Returns:
+            ArrayLike: The changed route
+        """
+        for i in range(1, self.n_cities - 1):
+            # Chance of changing in route
             if np.random.rand() <= self.mutation_chance:
                 swap_idx = np.random.randint(1, self.n_cities - 1)
+                
+                route[i], route[swap_idx] = route[swap_idx], route[i]
+    
+            # Chance of changing initial city
+            if np.random.rand() <= self.mutation_chance:
+                swap_idx = np.random.randint(1, self.n_cities - 2)
 
-                while swap_idx == gene_idx:
-                    swap_idx = np.random.randint(1, self.n_cities - 1)
+                route[0], route[-1], route[swap_idx] = route[swap_idx], route[swap_idx], route[-1]                
 
 
-                aux = route[gene_idx]
-
-                route[gene_idx] = route[swap_idx]
-                route[swap_idx] = aux
-
-        #Chance de mudar a cidade inicial
-        if np.random.rand() <= self.mutation_chance:
-            swap_idx = np.random.randint(1, self.n_cities - 2)
-
-            aux = route[0]
-
-            route[0]  = route[swap_idx]
-            route[-1] = route[swap_idx]
-
-            route[swap_idx] = aux
-        
         return route
 
 
     def solve(self):
         routes = self.create_initial_population()
 
+        # For each generation
         for gen in range(self.generations):
             costs  = np.asarray([ route_utils.calculate_route_cost(self.coords_cities, r, self.dist_fn)
                     for r in routes ])
@@ -70,17 +68,20 @@ class GeneticAlgorithm():
 
             next_gen = list(sorted_routes[ : self.n_best])
             for i in range(self.population_size - self.n_best):
-                competitors_parent1_idx = np.random.randint(low=0, high=self.population_size, size=TOURNEYSIZE)
-                parent1 = sorted_routes[min(competitors_parent1_idx)]
+                # Randomly generate positions and get the two lowest. Since sorted_routes is sorted by lowest cost,
+                # we use the two lowest positions as the positions of the fathers.
+                competitors_idx          = np.random.randint(low=0, high=self.population_size, size=self.tourney_size)
+                parent1_idx, parent2_idx = np.sort(competitors_idx)[ : 2]
 
-                competitors_parent2_idx = np.random.randint(low=0, high=self.population_size, size=TOURNEYSIZE)
-                parent2 = sorted_routes[min(competitors_parent2_idx)]
+                parent1 = sorted_routes[parent1_idx]
+                parent2 = sorted_routes[parent2_idx]
 
                 child = self.crossover(parent1,
                                        parent2
                                        )
                 
                 next_gen.append(child)
+
 
             routes = np.asarray(next_gen)
             for i in range(self.n_best, self.population_size):
@@ -95,8 +96,6 @@ class GeneticAlgorithm():
                 sorted_routes  = routes[sorted_indices]
 
                 print(f"Gen[{gen}] = {route_utils.calculate_route_cost(self.coords_cities, sorted_routes[0], self.dist_fn)}")
-                print(sorted_routes[0][0], sorted_routes[0][-1]) # Print cidades final e inicial
-
 
         return routes[0]
 
