@@ -31,7 +31,7 @@ for fileName in sorted(os.listdir("./data")):
                 best_route_cost = cost
         
         print(f"Distância total para o arquivo {dataPath}: {best_route_cost}")
-        #route_utils.show_route(coords_cities, best_route, f"Nearest Neighbor: {dataPath}")
+        route_utils.show_route(coords_cities, best_route, f"Nearest Neighbor: {dataPath}")
 
 
     elif heuristic == 2:
@@ -47,32 +47,34 @@ for fileName in sorted(os.listdir("./data")):
                 best_route_cost = cost
         
 
-        two_opt_route = two_opt.two_opt(coords_cities, best_route, dist_fn)
-        two_opt_route_cost = route_utils.calculate_route_cost(coords_cities, two_opt_route, dist_fn)
+        best_route = two_opt.two_opt(coords_cities, best_route, dist_fn)
+        best_route_cost = route_utils.calculate_route_cost(coords_cities, best_route, dist_fn)
 
-        print(f"Distância total para o arquivo {dataPath}: {two_opt_route_cost}")
+        print(f"Distância total para o arquivo {dataPath}: {best_route}")
         route_utils.show_route(coords_cities, best_route, f"Two-Opt: {dataPath}")
 
 
     elif heuristic == 3:
-        population_size = 300
-        tolerance       = 50
-        n_best          = 150
-        tourney_size    = 10
-        mutation_chance = 0.05
+        population_size = 500
+        tolerance       = 500
+        elite_size      = 250
+        tourney_size    = 15
+        mutation_rate   = 0.03
 
         tsp_environment = genetic_algorithm.Environment(population_size, 
                                                         tolerance,
-                                                        n_best,
-                                                        mutation_chance,
+                                                        elite_size,
+                                                        mutation_rate,
                                                         tourney_size,
                                                         coords_cities,
                                                         dist_fn
                                                         )
         
-        best_route = tsp_environment.solve()
-        print(route_utils.calculate_route_cost(coords_cities, best_route, dist_fn))
-        print(best_route)
+        best_route      = tsp_environment.solve()
+        best_route_cost = route_utils.calculate_route_cost(coords_cities, best_route, dist_fn)
+        
+        print(f"Distância total para o arquivo {dataPath}: {best_route_cost}")
+        #route_utils.show_route(coords_cities, best_route, f"Genetic Algorithm: {dataPath}")
+    
 
-
-    raise Exception
+    #raise Exception

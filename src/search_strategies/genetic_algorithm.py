@@ -44,7 +44,7 @@ class Environment():
 
     def create_initial_population(self):
         # Creates 'population_size' random routes
-        routes = np.asarray([ np.arange(len(self.coords_cities)) for _ in range(self.population_size)])
+        routes = np.asarray([ np.arange(self.n_cities) for _ in range(self.population_size)])
         
         [ np.random.shuffle(routes[i]) for i in range(self.population_size) ]
 
@@ -65,23 +65,33 @@ class Environment():
             ArrayLike: The changed route
         """
         for i in range(1, self.n_cities - 1):
-            # Chance of changing in route
             if np.random.rand() <= self.mutation_rate:
                 swap_idx = np.random.randint(1, self.n_cities - 1)
                 
                 route[i], route[swap_idx] = route[swap_idx], route[i]
-    
-            # Chance of changing initial city
-            if np.random.rand() <= self.mutation_rate:
-                swap_idx = np.random.randint(1, self.n_cities - 2)
-
-                route[0], route[-1], route[swap_idx] = route[swap_idx], route[swap_idx], route[-1]                
-
 
         return route
 
 
     def solve(self):
+        """Solves the environment with the genetic algorithm.
+
+        The rough outline of how the algorithm works is as follows:
+
+        1) We generate a population of routes.
+        2) We evaluate each member of the population with the distance function and evaluate them
+            using the distance function.
+        3) We get the self.elite_size best ones and pass them over to the next generation without modifying them.
+        4) For the rest, we generate self.population_size - self.elite_size members by randomly selecting two parents and
+            combining them. We generate self.tourney_size random parents and select the two that have the lowest
+            cost routes.
+        5) For every one of the members that are the combination of two parent routes, we swap the positions of two cities
+            with chance self.mutation_rate
+        6) Repeat until we have waited for self.tolerance generations without seeing an improvement.
+
+        Returns:
+            ArrayLike: The route
+        """
         routes = self.create_initial_population()
 
         current_generation = 0
@@ -89,8 +99,9 @@ class Environment():
         generations_since_improvement = 0
 
         while generations_since_improvement <= self.tolerance:
+            # Calculate the cost of the generated routes and sort them by distance
             costs  = np.asarray([ route_utils.calculate_route_cost(self.coords_cities, r, self.dist_fn)
-                    for r in routes ])
+                                for r in routes ])
             
 
             sorted_indices = np.argsort(costs)
@@ -98,7 +109,7 @@ class Environment():
             
             routes = list(sorted_routes[ : self.elite_size])
             for i in range(self.population_size - self.elite_size):
-                # Randomly generate positions and get the two lowest. Since sorted_routes is sorted by lowest cost,
+                # Randomly generate positions and get the two lowest ones. Since sorted_routes is sorted by lowest cost,
                 # we use the two lowest positions as the positions of the fathers.
                 competitors_idx          = np.random.randint(low=0, high=self.population_size, size=self.tourney_size)
                 parent1_idx, parent2_idx = np.sort(competitors_idx)[ : 2]
@@ -116,14 +127,8 @@ class Environment():
 
             routes = np.asarray(routes)
 
-            if current_generation % 50 == 0:
-                costs  = np.asarray([ route_utils.calculate_route_cost(self.coords_cities, r, self.dist_fn)
-                    for r in routes ])
-    
-                sorted_indices = np.argsort(costs)
-                sorted_routes  = routes[sorted_indices]
-
-                print(f"Gen[{current_generation}] = {route_utils.calculate_route_cost(self.coords_cities, sorted_routes[0], self.dist_fn)}")
+            if current_generation % 100 == 0:
+                print(f"Gen[{current_generation}] = {costs[sorted_indices][0]}")
 
             current_generation += 1
 
@@ -134,10 +139,9 @@ class Environment():
                 generations_since_improvement += 1
 
 
-        return routes[0]
+        return sorted_routes[0]
 
 
-    # TODO maybe find a way to speed this up.
     def crossover(self, parent1, parent2):
         """Mixes in the genetics of the two parents
         to create a new route that has elements of both parents
