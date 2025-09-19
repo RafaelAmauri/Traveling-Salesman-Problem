@@ -1,5 +1,8 @@
 import numpy as np
+
 from src.utils import route_utils
+from src.search_strategies import two_opt
+
 
 # Class implementation to save a bunch of useful parameters as attributes and allow things to be more organized
 class Environment():
@@ -27,50 +30,42 @@ class Environment():
                  elite_size, 
                  mutation_rate, 
                  tourney_size, 
-                 coords_cities, 
-                 dist_fn
+                 coords_cities,
+                 dist_matrix,
+                 seeded_population=[]
                  ):
         
-        self.population_size = population_size
-        self.tolerance       = tolerance
-        self.elite_size      = elite_size
-        self.mutation_rate   = mutation_rate
-        self.tourney_size    = tourney_size
-        self.n_cities        = len(coords_cities)
+        self.population_size   = population_size
+        self.tolerance         = tolerance
+        self.elite_size        = elite_size
+        self.mutation_rate     = mutation_rate
+        self.tourney_size      = tourney_size
+        self.coords_cities     = coords_cities
+        self.dist_matrix       = dist_matrix
+        self.seeded_population = np.asarray(seeded_population)
 
-        self.coords_cities   = coords_cities
-        self.dist_fn         = dist_fn
+        self.n_cities          = len(coords_cities)
 
 
     def create_initial_population(self):
+
+        if self.seeded_population.size > 0:
+            needed_population = self.population_size - len(self.seeded_population)
+        else:
+            needed_population = self.population_size
+
         # Creates 'population_size' random routes
-        routes = np.asarray([ np.arange(self.n_cities) for _ in range(self.population_size)])
+        routes = np.asarray([ np.arange(self.n_cities) for _ in range(needed_population)])
         
-        [ np.random.shuffle(routes[i]) for i in range(self.population_size) ]
+        [ np.random.shuffle(routes[i]) for i in range(needed_population) ]
 
         # Concatenates the initial city into the route
         routes = np.concatenate((routes, routes[:, 0:1] ), axis=1)
 
+        # Add the seeded population
+        routes = np.append(self.seeded_population, routes, axis=0)
+
         return routes
-
-
-    def mutation(self, route):
-        """With chance self.mutation_rate, swaps the position of a gene
-        with a random one.
-
-        Args:
-            route (ArrayLike): The route to be changed
-
-        Returns:
-            ArrayLike: The changed route
-        """
-        for i in range(1, self.n_cities - 1):
-            if np.random.rand() <= self.mutation_rate:
-                swap_idx = np.random.randint(1, self.n_cities - 1)
-                
-                route[i], route[swap_idx] = route[swap_idx], route[i]
-
-        return route
 
 
     def solve(self):
@@ -99,14 +94,21 @@ class Environment():
 
         while generations_since_improvement <= self.tolerance:
             # Calculate the cost of the generated routes and sort them by distance
-            costs  = np.asarray([ route_utils.calculate_route_cost(self.coords_cities, r, self.dist_fn)
+            costs  = np.asarray([ route_utils.calculate_route_cost(self.dist_matrix, r)
                                 for r in routes ])
             
 
             sorted_indices = np.argsort(costs)
             sorted_routes  = routes[sorted_indices]
             
-            routes = list(sorted_routes[ : self.elite_size])
+            # Seleciona a elite pra próxima geração.
+            next_gen = list(sorted_routes[ : self.elite_size])
+
+            # Use two-opt to optimize the elite
+            for i, r in enumerate(next_gen):
+                    next_gen[i] = two_opt.two_opt(self.dist_matrix, list(r))
+
+
             for i in range(self.population_size - self.elite_size):
                 # Randomly generate positions and get the two lowest ones. Since sorted_routes is sorted by lowest cost,
                 # we use the two lowest positions as the positions of the fathers.
@@ -118,15 +120,15 @@ class Environment():
 
                 child = self.crossover(parent1, parent2)
                 
-                routes.append(child)
+                next_gen.append(child)
 
-
+            # Mutate all the members outside the elite
             for i in range(self.elite_size, self.population_size):
-                routes[i] = self.mutation(routes[i])
+                next_gen[i] = self.mutation(next_gen[i])
 
-            routes = np.asarray(routes)
+            routes = np.asarray(next_gen)
 
-            if current_generation % 100 == 0:
+            if current_generation % 200 == 0:
                 print(f"Gen[{current_generation}] = {costs[sorted_indices][0]}")
 
             current_generation += 1
@@ -167,14 +169,31 @@ class Environment():
         cutoff_end   = max(gene_a, gene_b)
 
         # Gets the DNA from the first parent
-        child = list(p1[cutoff_start : cutoff_end])
-
+        child     = list(p1[cutoff_start : cutoff_end])
+        child_set = set(child)
         # And concatenates with the DNA of the second parent
         for gene in p2:
-            if gene not in child and gene != parent1[0]:
+            if gene not in child_set and gene != parent1[0]:
                 child.append(gene)
+                child_set.add(gene)
 
         # Add back the initial city from the first parent
         child = np.concatenate(([parent1[0]], child, [parent1[0]]))
 
         return child
+    
+
+    def mutation(self, route):
+        """With chance self.mutation_rate, reverses a genome sequence.
+
+        Args:
+            route (ArrayLike): The route to be changed
+
+        Returns:
+            ArrayLike: The changed route
+        """
+        if np.random.rand() <= self.mutation_rate:
+            idx1, idx2 = np.random.randint(low=1, high=len(route)-1, size=2)
+            route[idx1:idx2+1] = route[idx2:idx1-1:-1]
+        
+        return route

@@ -1,10 +1,10 @@
 import numpy as np
 
-def nearest_neighbor(coords_cities, starting_city, dist_fn):
+def nearest_neighbor(dist_matrix, starting_city):
     visited       = set()
     current_city  = starting_city
     route         = [starting_city]
-    n_cities      = len(coords_cities)
+    n_cities      = len(dist_matrix[0])
 
     visited.add(starting_city)
     while len(visited) != n_cities:
@@ -16,9 +16,8 @@ def nearest_neighbor(coords_cities, starting_city, dist_fn):
             or candidate_idx in visited:
                 continue
             
-            dist = dist_fn(coords_cities[current_city], 
-                           coords_cities[candidate_idx]
-                           )
+
+            dist = dist_matrix[current_city][candidate_idx]
             
             if dist < best_dist:
                 best_dist     = dist

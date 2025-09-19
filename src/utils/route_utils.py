@@ -1,15 +1,13 @@
 import numpy as np
 import matplotlib.pyplot as plt
 
-def calculate_route_cost(coords_cities, route, dist_fn):
-    route = np.asarray(route)
-
-    origins      = coords_cities[route[np.arange(0, len(route)-1)]]
-    destinations = coords_cities[route[np.arange(1, len(route))]]
+def calculate_route_cost(dist_matrix, route):
+    origins      = route[   : -1 ]
+    destinations = route[ 1 :    ]
     
-    costs = dist_fn(origins, destinations)
+    route_cost   = np.sum(dist_matrix[origins, destinations])
 
-    return np.sum(costs, dtype=np.int64)
+    return route_cost
 
 
 
@@ -42,3 +40,16 @@ def show_route(coords_cities, route, title):
     ax.set_ylabel("Y Coordinate")
     ax.grid(True)
     plt.show()
+
+
+def precalculate_dist_matrix(coords_cities, dist_fn):
+    dist_matrix = np.zeros(shape=(len(coords_cities), len(coords_cities),), dtype=np.uint32)
+
+    for i in range(len(coords_cities)):
+        for j in range(i+1, len(coords_cities)):
+            dist = dist_fn(coords_cities[i], coords_cities[j])
+
+            dist_matrix[i][j] = dist
+            dist_matrix[j][i] = dist
+
+    return dist_matrix

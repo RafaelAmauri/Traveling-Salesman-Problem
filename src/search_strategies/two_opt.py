@@ -1,4 +1,6 @@
-def two_opt(coords_cities, route, dist_fn):
+import numpy as np
+
+def two_opt(dist_matrix, route):
     """
     Implementation based on https://en.wikipedia.org/wiki/2-opt
     """
@@ -16,20 +18,17 @@ def two_opt(coords_cities, route, dist_fn):
                 idx_city3 = route[j-1]
                 idx_city4 = route[j]
 
-                # Get the coords for all 4 cities
-                coords_city1 = coords_cities[idx_city1]
-                coords_city2 = coords_cities[idx_city2]
-                coords_city3 = coords_cities[idx_city3]
-                coords_city4 = coords_cities[idx_city4]
 
                 # The original distance
-                orig_dist = dist_fn(coords_city1, coords_city2) + \
-                            dist_fn(coords_city3, coords_city4)
+                orig_dist = dist_matrix[idx_city1][idx_city2] + \
+                            dist_matrix[idx_city3][idx_city4]
+                
                 
                 # The alternative, proposed distance
-                alt_dist  = dist_fn(coords_city1, coords_city3) + \
-                            dist_fn(coords_city2, coords_city4)
+                alt_dist  = dist_matrix[idx_city1][idx_city3] + \
+                            dist_matrix[idx_city2][idx_city4]
                 
+
                 # If the alternative is better, invert the middle
                 # segment. If the original route is, for example:
                 # [0, 1, 2, 3, 4, 5, 6] 
@@ -45,8 +44,7 @@ def two_opt(coords_cities, route, dist_fn):
                 # which isn't right because 5 isn't supposed to connect to 2 and 4 isn't supposed to
                 # connect to 1.
                 if alt_dist < orig_dist:
-                    is_improved = True
-
+                    is_improved = True                    
                     inverted_segment = route[i : j]
                     inverted_segment.reverse()
                     route[i : j] = inverted_segment
