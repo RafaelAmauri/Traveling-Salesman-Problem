@@ -79,8 +79,7 @@ class Environment():
         The rough outline of how the algorithm works is as follows:
 
         1) We generate a population of routes.
-        2) We evaluate each member of the population with the distance function and evaluate them
-            using the distance function.
+        2) We evaluate each member of the population with the distance function.
         3) We get the self.elite_size best ones and pass them over to the next generation without modifying them.
         4) For the rest, we generate self.population_size - self.elite_size members by randomly selecting two parents and
             combining them. We generate self.tourney_size random parents and select the two that have the lowest
@@ -90,7 +89,7 @@ class Environment():
         6) Repeat until we have waited for self.tolerance generations without seeing an improvement.
 
         Returns:
-            ArrayLike: The route
+            ArrayLike: The best route that the environment came up with.
         """
         routes = self.create_initial_population()
 
