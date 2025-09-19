@@ -106,7 +106,7 @@ class Environment():
 
             # Use two-opt to optimize the elite
             for i, r in enumerate(next_gen):
-                    next_gen[i] = two_opt.two_opt(self.dist_matrix, list(r))
+                next_gen[i] = two_opt.two_opt(self.dist_matrix, list(r))
 
 
             for i in range(self.population_size - self.elite_size):
@@ -122,13 +122,14 @@ class Environment():
                 
                 next_gen.append(child)
 
+
             # Mutate all the members outside the elite
             for i in range(self.elite_size, self.population_size):
                 next_gen[i] = self.mutation(next_gen[i])
 
             routes = np.asarray(next_gen)
 
-            if current_generation % 200 == 0:
+            if current_generation % 50 == 0:
                 print(f"Gen[{current_generation}] = {costs[sorted_indices][0]}")
 
             current_generation += 1
