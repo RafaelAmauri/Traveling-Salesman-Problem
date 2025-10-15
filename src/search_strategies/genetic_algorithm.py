@@ -126,8 +126,8 @@ class Environment():
                     next_gen[i] = self.mutation(next_gen[i])
 
 
-                # Use two-opt to optimize the members outside the elite. By default 
-                # it uses half the amount of cpu threads.
+                # Use two-opt to optimize the members outside the elite.
+                # By default it uses half the amount of cpu threads in the system.
                 next_gen[self.elite_size : self.population_size] = executor.map(two_opt.two_opt, 
                                                                                 [self.dist_matrix] * (self.population_size - self.elite_size), 
                                                                                 next_gen[self.elite_size : self.population_size]
