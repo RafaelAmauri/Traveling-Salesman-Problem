@@ -44,10 +44,9 @@ def two_opt(dist_matrix, route):
                 # which isn't right because 5 isn't supposed to connect to 2 and 4 isn't supposed to
                 # connect to 1.
                 if alt_dist < orig_dist:
-                    is_improved = True                    
-                    inverted_segment = route[i : j]
-                    inverted_segment.reverse()
-                    route[i : j] = inverted_segment
+                    is_improved      = True                    
+                    inverted_segment = route[i : j][::-1]
+                    route[i : j]     = inverted_segment
 
                     break
                 

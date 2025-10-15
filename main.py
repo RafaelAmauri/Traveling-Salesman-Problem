@@ -1,4 +1,5 @@
 import os
+import numpy as np
 
 from src.utils import file_utils, route_utils
 from src.search_strategies import nearest_neighbor, two_opt, genetic_algorithm
@@ -53,31 +54,30 @@ for fileName in sorted(os.listdir("./data")):
                 best_route_cost = cost
     
         print(f"Distância total para o arquivo {dataPath}: {best_route_cost}")
-        route_utils.show_route(coords_cities, best_route, f"Two-Opt: {dataPath}")
+        #route_utils.show_route(coords_cities, best_route, f"Two-Opt: {dataPath}")
 
 
     elif heuristic == 3:
-        population_size = 500
-        tolerance       = 500
-        elite_size      = 150
-        tourney_size    = 15
-        mutation_rate   = 0.02
+        # ---- All the parameters are explained in the class definition!! Check genetic_algorithm.Environment ----
+
+        use_seeded_population = True # Runs nearest neighbor and two-opt to generate a initial seeded population of 'good enough' routes.
+        n_replications        = 5    # How many times to repeat the test
+        population_size       = 400
+        tolerance             = 300  # If the algorithm doesn't find an improvement after this many generations, it stops iterating
+        elite_size            = 50
+        tourney_size          = 5
+        mutation_rate         = 0.03
         
-        # Optional. Instead of all routes being random, this makes some of them 
-        # 
-        # Ao invés de todas as rotas serem aleatórias, a maioria continua sendo aleatória, mas algumas
-        # serão cópias de rotas geradas por algum algoritmo. No caso eu escolhi o nearest neighbor e o two-opt pra começar a seed. Isso garante que a 
-        # pior rota encontrada será, no pior caso, igual ao resultado que já teria com two-opt ou nearest neighbor.
+        if use_seeded_population:
+            nn_population      = [ nearest_neighbor.nearest_neighbor(dist_matrix, starting_city) for starting_city in range(len(coords_cities)) ]
+            two_opt_population = [ two_opt.two_opt(dist_matrix, route.copy()) for route in nn_population ]
 
-        # Se for usar a seeded_population, é interessante deixar uma taxa de mutação mais baixa, porque as rotas geradas por esses 2 algoritmos
-        # tendem a ter pouco espaço pra melhoria, e uma taxa de mutação alta pode deixar a evolução ruidosa.
-        nn_population      = [ nearest_neighbor.nearest_neighbor(dist_matrix, starting_city) for starting_city in range(len(coords_cities)) ]
-        two_opt_population = [ two_opt.two_opt(dist_matrix, route.copy()) for route in nn_population ]
+            seeded_population  = nn_population + two_opt_population
+        else:
+            seeded_population = []
 
-        seeded_population  = nn_population + two_opt_population
-
-        means = []
-        for i in range(5):
+        best_results = []
+        for _ in range(n_replications):
             tsp_environment   = genetic_algorithm.Environment(population_size, 
                                                             tolerance,
                                                             elite_size,
@@ -90,12 +90,7 @@ for fileName in sorted(os.listdir("./data")):
             
             best_route      = tsp_environment.solve()
             best_route_cost = route_utils.calculate_route_cost(dist_matrix, best_route)
-            means.append(best_route_cost)
+            best_results.append(best_route_cost)
         
-        import numpy as np
-        print(f"Mean = {np.mean(means)}")
-        
-        #print(f"Distância total para o arquivo {dataPath}: {best_route_cost}")
+        print(f"Custo médio das {n_replications} melhores rotas para o arquivo {dataPath} = {np.mean(best_results)} +- {np.std(best_results)}")
         #route_utils.show_route(coords_cities, best_route, f"Genetic Algorithm: {dataPath}")
-
-    raise Exception

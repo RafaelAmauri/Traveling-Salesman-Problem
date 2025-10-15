@@ -1,4 +1,6 @@
+import os
 import numpy as np
+import concurrent.futures
 
 from src.utils import route_utils
 from src.search_strategies import two_opt
@@ -7,7 +9,7 @@ from src.search_strategies import two_opt
 # Class implementation to save a bunch of useful parameters as attributes and allow things to be more organized
 class Environment():
     """
-    Creates the environment that GA will run on.
+    Creates the environment the genetic algorithm will run on.
 
     * population size: How many routes will be evaluated at any given time.
     
@@ -86,64 +88,70 @@ class Environment():
         Returns:
             ArrayLike: The best route that the environment came up with.
         """
-        routes = self.create_initial_population()
-
-        current_generation = 0
-        previous_best_cost = float('inf')
+        routes                        = self.create_initial_population()
+        previous_best_cost            = float('inf')
+        current_generation            = 0
         generations_since_improvement = 0
 
-        while generations_since_improvement <= self.tolerance:
-            # Calculate the cost of the generated routes and sort them by distance
-            costs  = np.asarray([ route_utils.calculate_route_cost(self.dist_matrix, r)
-                                for r in routes ])
-            
+        with concurrent.futures.ProcessPoolExecutor(max_workers=os.process_cpu_count()//2) as executor:
 
-            sorted_indices = np.argsort(costs)
-            sorted_routes  = routes[sorted_indices]
-            
-            # Seleciona a elite pra próxima geração.
-            next_gen = list(sorted_routes[ : self.elite_size])
+            # If there's no improvement for self.tolerance generations, stop searching.
+            while generations_since_improvement <= self.tolerance:
+                # Calculate the cost of the generated routes and sort them by distance
+                costs  = np.asarray([ route_utils.calculate_route_cost(self.dist_matrix, r)
+                                    for r in routes ])
 
-            # Use two-opt to optimize the elite
-            for i, r in enumerate(next_gen):
-                next_gen[i] = two_opt.two_opt(self.dist_matrix, list(r))
-
-
-            for i in range(self.population_size - self.elite_size):
-                # Randomly generate positions and get the two lowest ones. Since sorted_routes is sorted by lowest cost,
-                # we use the two lowest positions as the positions of the fathers.
-                competitors_idx          = np.random.randint(low=0, high=self.population_size, size=self.tourney_size)
-                parent1_idx, parent2_idx = np.sort(competitors_idx)[ : 2]
-
-                parent1 = sorted_routes[parent1_idx]
-                parent2 = sorted_routes[parent2_idx]
-
-                child = self.crossover(parent1, parent2)
+                sorted_indices = np.argsort(costs)
+                sorted_routes  = routes[sorted_indices]
                 
-                next_gen.append(child)
+                # Seleciona a elite pra próxima geração.
+                next_gen = list(sorted_routes[ : self.elite_size])
 
 
-            # Mutate all the members outside the elite
-            for i in range(self.elite_size, self.population_size):
-                next_gen[i] = self.mutation(next_gen[i])
+                for i in range(self.population_size - self.elite_size):
+                    # Randomly generate positions and get the two lowest ones. Since sorted_routes is sorted by lowest cost,
+                    # we use the two lowest positions as the positions of the fathers.
+                    competitors_idx          = np.random.randint(low=0, high=self.population_size, size=self.tourney_size)
+                    parent1_idx, parent2_idx = np.sort(competitors_idx)[ : 2]
 
-            routes = np.asarray(next_gen)
+                    parent1 = sorted_routes[parent1_idx]
+                    parent2 = sorted_routes[parent2_idx]
 
-            if current_generation % 50 == 0:
-                print(f"Gen[{current_generation}] = {costs[sorted_indices][0]}")
+                    child = self.crossover(parent1, parent2)
+                    
+                    next_gen.append(child)
 
-            current_generation += 1
+                # Mutate all the members outside the elite
+                for i in range(self.elite_size, self.population_size):
+                    next_gen[i] = self.mutation(next_gen[i])
 
-            if min(costs) < previous_best_cost:
-                generations_since_improvement = 0
-                previous_best_cost            = min(costs)
-            else:
-                generations_since_improvement += 1
+
+                # Use two-opt to optimize the members outside the elite. By default 
+                # it uses half the amount of cpu threads.
+                next_gen[self.elite_size : self.population_size] = executor.map(two_opt.two_opt, 
+                                                                                [self.dist_matrix] * (self.population_size - self.elite_size), 
+                                                                                next_gen[self.elite_size : self.population_size]
+                                                                                )
+
+                routes = np.asarray(next_gen)
+
+                if current_generation % 50 == 0:
+                    print(f"Gen[{current_generation}] = {costs[sorted_indices][0]}")
+
+
+                current_generation += 1
+
+                if min(costs) < previous_best_cost:
+                    generations_since_improvement = 0
+                    previous_best_cost            = min(costs)
+                else:
+                    generations_since_improvement += 1
 
 
         return sorted_routes[0]
 
 
+    
     def crossover(self, parent1, parent2):
         """Mixes in the genetics of the two parents
         to create a new route that has elements of both parents
