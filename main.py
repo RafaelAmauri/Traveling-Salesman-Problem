@@ -8,20 +8,20 @@ from src.search_strategies import nearest_neighbor, two_opt, genetic_algorithm
 print("┍━━━━━━━━━━━━━━━┑\n│               │\n│  Bem-Vindo!!  │\n│               │\n┕━━━━━━━━━━━━━━━┙\n")
 
 
-heuristic = 3#int(input("Selecione a heurística que deseja usar:\n1 - Nearest Neighbor\n2 - Two-Opt\n\n3 - Algoritmo Genético\n\n"))
+heuristic = int(input("Selecione a estratégia que deseja usar:\n\n1 - Nearest Neighbor\n2 - Two-Opt\n3 - Algoritmo Genético\n\n"))
 if heuristic <= 0  or heuristic >= 4:
     raise Exception(f"{heuristic} não é uma opção válida! Saindo do programa...\n")
 
 
 for fileName in sorted(os.listdir("./data")):
-    dataPath = os.path.join("./data", fileName)
+    dataPath      = os.path.join("./data", fileName)
     data          = file_utils.read_file(dataPath)
     dist_fn       = file_utils.get_dist_fn(data)
     coords_cities = file_utils.get_coords_cities(data)
 
-
     dist_matrix = route_utils.precalculate_dist_matrix(coords_cities, dist_fn)
 
+    print(f"Processando {dataPath}...")
 
     if heuristic == 1:
         # Finds the best starting city
@@ -60,10 +60,11 @@ for fileName in sorted(os.listdir("./data")):
     elif heuristic == 3:
         # ---- All the parameters are explained in the class definition!! Check genetic_algorithm.Environment ----
 
-        use_seeded_population = True # Runs nearest neighbor and two-opt to generate a initial seeded population of 'good enough' routes.
-        n_replications        = 5    # How many times to repeat the test
-        population_size       = 400
-        tolerance             = 300  # If the algorithm doesn't find an improvement after this many generations, it stops iterating
+        use_seeded_population = True  # Runs nearest neighbor and two-opt to generate a initial seeded population of 'good enough' routes.
+        n_replications        = 5     # How many times to repeat the test
+        population_size       = 500
+        tolerance             = 300 # If the algorithm doesn't find an improvement after this many generations, it stops iterating
+        logging_frequency     = 200 # Print the cost of the best route every 'logging_frequency' generations
         elite_size            = 50
         tourney_size          = 5
         mutation_rate         = 0.03
@@ -85,6 +86,7 @@ for fileName in sorted(os.listdir("./data")):
                                                             tourney_size,
                                                             coords_cities,
                                                             dist_matrix,
+                                                            logging_frequency,
                                                             seeded_population
                                                             )
             
