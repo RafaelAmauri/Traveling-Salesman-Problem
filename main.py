@@ -8,7 +8,7 @@ from src.search_strategies import nearest_neighbor, two_opt, genetic_algorithm
 print("┍━━━━━━━━━━━━━━━┑\n│               │\n│  Bem-Vindo!!  │\n│               │\n┕━━━━━━━━━━━━━━━┙\n")
 
 
-heuristic = int(input("Selecione a estratégia que deseja usar:\n\n1 - Nearest Neighbor\n2 - Two-Opt\n3 - Algoritmo Genético\n\n"))
+heuristic = int(input("Selecione a estratégia que deseja usar:\n\n1 - Nearest Neighbor\n2 - Two-Opt\n3 - Algoritmo Memético\n\n"))
 if heuristic <= 0  or heuristic >= 4:
     raise Exception(f"{heuristic} não é uma opção válida! Saindo do programa...\n")
 
