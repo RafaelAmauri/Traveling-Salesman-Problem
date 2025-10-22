@@ -36,7 +36,7 @@ for fileName in sorted(os.listdir("./data")):
                 best_route_cost = cost
 
         print(f"Distância total para o arquivo {dataPath}: {best_route_cost}")
-        #route_utils.show_route(coords_cities, best_route, f"Nearest Neighbor: {dataPath}")
+        route_utils.show_route(coords_cities, best_route, f"Nearest Neighbor: {dataPath}")
 
 
     elif heuristic == 2:
@@ -54,7 +54,7 @@ for fileName in sorted(os.listdir("./data")):
                 best_route_cost = cost
     
         print(f"Distância total para o arquivo {dataPath}: {best_route_cost}")
-        #route_utils.show_route(coords_cities, best_route, f"Two-Opt: {dataPath}")
+        route_utils.show_route(coords_cities, best_route, f"Two-Opt: {dataPath}")
 
 
     elif heuristic == 3:
@@ -95,4 +95,3 @@ for fileName in sorted(os.listdir("./data")):
             best_results.append(best_route_cost)
         
         print(f"Custo médio das {n_replications} melhores rotas para o arquivo {dataPath} = {np.mean(best_results)} +- {np.std(best_results)}")
-        #route_utils.show_route(coords_cities, best_route, f"Genetic Algorithm: {dataPath}")
